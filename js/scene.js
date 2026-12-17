@@ -46,12 +46,14 @@ function aim(px, py) {                 // px, py: page coordinates
   ray.setFromCamera(new T.Vector2((px - r.left) / r.width * 2 - 1, -((py - r.top) / r.height) * 2 + 1), camera);
 }
 
+const FLOOR = new T.Plane(new T.Vector3(0, 1, 0), 0);
 export function hitGround(px, py) {
   aim(px, py);
-  const h = ray.intersectObject(S.ground, false)[0];
-  return h ? h.point : null;
+  return ray.ray.intersectPlane(FLOOR, new T.Vector3());   // null when the tap is above the horizon
 }
 
+// The piece under a tap. A direct hit on an apple or fork wins; otherwise the apple whose
+// on-screen centre is nearest, if the tap is within about one and a half apples of it.
 export function hitPiece(px, py) {
   aim(px, py);
   let best = null, bestD = Infinity;
@@ -61,7 +63,31 @@ export function hitPiece(px, py) {
     const hit = ray.intersectObjects(objs, true)[0];
     if (hit && hit.distance < bestD) { bestD = hit.distance; best = pc; }
   }
+  if (best) return best;
+  const r = canvas.getBoundingClientRect(), tx = px - r.left, ty = py - r.top;
+  let near = Infinity;
+  for (const pc of S.pieces) for (const u of pc.apples) {
+    u.apple.getWorldPosition(_w);
+    const s = screenOf(_w), rad = Math.max(24, screenRadius(_w, R));
+    const d = Math.hypot(s.x - tx, s.y - ty);
+    if (s.front && d < rad * 1.6 && d < near) { near = d; best = pc; }
+  }
   return best;
+}
+
+// World point -> canvas pixels (and whether it is in front of the camera).
+export function screenOf(world) {
+  const r = canvas.getBoundingClientRect();
+  S.camera.updateMatrixWorld();
+  _p.copy(world).project(S.camera);
+  return { x: (_p.x + 1) / 2 * r.width, y: (1 - _p.y) / 2 * r.height, front: _p.z < 1 };
+}
+// On-screen size of a sphere of radius rad at a world point.
+export function screenRadius(world, rad) {
+  const a = screenOf(world);
+  _r.setFromMatrixColumn(S.camera.matrixWorld, 0).multiplyScalar(rad);
+  const b = screenOf(_q.copy(world).add(_r));
+  return Math.hypot(b.x - a.x, b.y - a.y);
 }
 
 // The piece's apple nearest to a canvas point: its screen centre, radius and distance.

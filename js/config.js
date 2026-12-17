@@ -1,7 +1,7 @@
 // Every tunable number in one place. Distances are scene units (about 0.4 m each on the
 // floor 8th Wall finds); times are seconds.
 
-export const VERSION = 'v1.0';
+export const VERSION = 'v1.1';
 
 // apple and fork
 export const R = 0.25;                              // apple radius
@@ -25,6 +25,6 @@ export const TOUCH_PRESS_TIME = 0.45;               // holding a finger on an ap
 export const STACK_GAP = 1.5;                       // distance between the two apples a bridge rests on
 export const STACK_SPREAD = 0.22;                   // how far each floor apple slides out at a full press
 export const EMBED = 0.12;                          // how far an upper fork's handle goes into the apple below
-export const MAX_LEVEL = 3;
-export const MAX_PIECES = 8;                        // separate things on the floor
-export const MAX_APPLES = 16;                       // apples in total
+export const MAX_LEVEL = 4;
+export const MAX_PIECES = 20;                       // separate things on the floor
+export const MAX_APPLES = 32;                       // apples in total (a 4-level pyramid is 30)

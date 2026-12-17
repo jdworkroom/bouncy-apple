@@ -5,7 +5,7 @@ import { VERSION } from './config.js';
 import { initAudio } from './audio.js';
 import { loadScanApple, scanStatus } from './apple.js';
 import { loadFork } from './fork.js';
-import { addApple, removeTop, removePiece, removeAll, upgradeApples, layout } from './pieces.js';
+import { addAt, removeTop, removePiece, removeAll, upgradeApples, layout } from './pieces.js';
 import { beginPress, release, stepAll } from './physics.js';
 import { buildScene, sizeCanvas, hitGround, hitPiece } from './scene.js';
 import { initHands, handStep, drawHand, frameGrabModule, hand } from './hands.js';
@@ -44,14 +44,13 @@ $('reset').addEventListener('click', () => {
 window.addEventListener('pointerdown', e => {
   if (!S.scene || e.target.closest('#ui')) return;
   if (S.addMode) {
-    const p = hitGround(e.clientX, e.clientY);
-    if (p) { addApple(p); S.placed = true; }
+    if (addAt(e.clientX, e.clientY)) S.placed = true;
     return;
   }
   const pc = hitPiece(e.clientX, e.clientY);
   if (!pc) return;
   if (S.delMode) {
-    if (pc.apples.length > 1) removeTop(pc); else removePiece(pc);
+    if (pc.apples.length > 1) removeTop(pc, e.clientX, e.clientY); else removePiece(pc);
     if (!S.pieces.length) { S.placed = false; setDel(false); }
     return;
   }
