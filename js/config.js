@@ -1,7 +1,7 @@
 // Every tunable number in one place. Distances are scene units (about 0.4 m each on the
 // floor 8th Wall finds); times are seconds.
 
-export const VERSION = 'v1.1';
+export const VERSION = 'v1.2';
 
 // apple and fork
 export const R = 0.25;                              // apple radius

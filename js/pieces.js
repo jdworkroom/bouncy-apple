@@ -71,7 +71,8 @@ const appleScreen = u => { u.apple.getWorldPosition(_wp); return { ...screenOf(_
 //  1. between four apples of the same height -> an apple on top of them, with 4 forks. Free single
 //     apples snap into the square; apples already in a stack stay put. Pieces involved merge.
 //     Repeat on the new apples to grow a square pyramid (up to MAX_LEVEL).
-//  2. between the tops of two small pieces of the same height -> a bridge over them (2 forks).
+//  2. between the tops of two pieces of the same height -> a bridge over them (2 forks). Small
+//     pieces are laid out afresh; bigger stacks keep their shape and slide together.
 //  3. on or right next to an apple -> nothing (the floor behind it is far away).
 //  4. anywhere else on the floor -> a new single apple.
 // "Between" is judged on screen, around the apples themselves, not on the floor behind them.
@@ -172,6 +173,29 @@ function joinWithTop({ parts, center, at }) {
   return newPiece([...apples, top], center, yaw);
 }
 
+// Any other two standing pieces of the same height: keep each as it is, slide them so their tops
+// are a fork's reach apart, and lay an apple across their tops. A plain way to add one more level.
+const RIGID_GAP = 2.35;                 // top-to-top distance for this kind of bridge (forks nearly flat)
+function joinRigid(a, b) {
+  const dir = b.w.clone().sub(a.w).setY(0), d = dir.length();
+  if (d < 1e-4) dir.set(1, 0, 0); else dir.multiplyScalar(1 / d);
+  const want = Math.min(RIGID_GAP, Math.max(STACK_GAP, d));
+  const center = a.w.clone().add(b.w).multiplyScalar(0.5);
+  const all = [];
+  for (const [e, sign] of [[a, -1], [b, 1]]) {
+    const shift = dir.clone().multiplyScalar(sign * (want - d) / 2);
+    for (const u of e.pc.apples) if (u.level === 1) {
+      u.p0.copy(restWorld(u, e.pc)).add(shift).sub(center).setY(0);
+      u.g.rotation.y += e.pc.yaw;
+    }
+    all.push(...e.pc.apples);
+  }
+  detach(a.pc); detach(b.pc);
+  const top = newApple([Math.PI, 0], randomForkMat());
+  top.level = a.u.level + 1; top.supports = [a.u, b.u];
+  return newPiece([...all, top], center, 0);
+}
+
 function combos(arr, k, start = 0, pick = [], out = []) {
   if (pick.length === k) { out.push(pick.slice()); return out; }
   for (let i = start; i < arr.length; i++) { pick.push(arr[i]); combos(arr, k, i + 1, pick, out); pick.pop(); }
@@ -222,6 +246,15 @@ function findJoin(tx, ty) {
     const center = a.w.clone().add(b.w).multiplyScalar(0.5);
     const at = new Map([[a.pc, a.w], [b.pc, b.w]]);
     consider(score, () => joinWithTop({ parts: [a.pc, b.pc], center, at }));
+  }
+  // 3. bridges between the tops of any other pieces (bigger stacks)
+  const tops = entries.filter(e => e.u === e.pc.top && e.u.level > 1).sort((x, y) => x.d - y.d).slice(0, 6);
+  for (const [a, b] of combos(tops, 2)) {
+    if (a.u.level !== b.u.level || a.pc === b.pc) continue;
+    if (small.includes(a) && small.includes(b)) continue;          // handled above
+    if (a.w.distanceTo(b.w) > 7.0) continue;                      // they slide together
+    const score = near([a, b], 1.8);
+    if (score !== null) consider(score, () => joinRigid(a, b));
   }
   return best;
 }
